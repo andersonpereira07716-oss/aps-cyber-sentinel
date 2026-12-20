@@ -281,6 +281,7 @@ def audit_url(target: str):
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8081",
     "https://aps-cyber-sentinel.surge.sh",
+    "https://aps-cyber-sentinel.onrender.com",
     "https://making-addition-expenditure-knit.trycloudflare.com",
 }
 

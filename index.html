@@ -276,5 +276,36 @@
     checkBridge();
     logsBox.innerHTML = logs.map(l => `<div>[${l.t}] <b>${l.tag}:</b> ${l.msg}</div>`).join('') || 'Sem eventos.';
   </script>
+
+<script>
+(function() {
+  const DEFAULT_BRIDGE = "https://making-addition-expenditure-knit.trycloudflare.com";
+  if (!localStorage.getItem("samaritan_bridge_url")) {
+    localStorage.setItem("samaritan_bridge_url", DEFAULT_BRIDGE);
+  }
+  window.APS_BRIDGE_URL = () => localStorage.getItem("samaritan_bridge_url") || DEFAULT_BRIDGE;
+  window.apsBaixarRelatorio = async (id) => {
+    const base = window.APS_BRIDGE_URL().replace(/\/$/, "");
+    const r = await fetch(`${base}/report?id=${encodeURIComponent(id)}`);
+    if (!r.ok) throw new Error("Relatório não encontrado");
+    const data = await r.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `aps-cyber-sentinel-audit-${id}.json`;
+    a.click();
+  };
+})();
+</script>
+
+
+<script>
+(function() {
+  const RENDER_BRIDGE = "https://aps-cyber-sentinel.onrender.com";
+  localStorage.setItem("samaritan_bridge_url", RENDER_BRIDGE);
+  window.APS_BRIDGE_URL = () => localStorage.getItem("samaritan_bridge_url") || RENDER_BRIDGE;
+})();
+</script>
+
 </body>
 </html>
