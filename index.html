@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SAMARITAN // v5.1 CLEAN</title>
+  <style>
+    :root {
+      --bg: #030507;
+      --panel: rgba(7, 11, 16, 0.98);
+      --border: rgba(255, 255, 255, 0.14);
+      --white: #f2f6f9;
+      --red: #ff1e1e;
+      --cyan: #00e5ff;
+      --emerald: #00e676;
+      --amber: #ffb300;
+      --dim: rgba(242, 246, 249, 0.55);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background:
+        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .hud {
+      position: relative; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; font-size: 10px; letter-spacing: 1px; color: var(--dim);
+      white-space: nowrap;
+    }
+    .ok { color: var(--emerald); } .red { color: var(--red); } .cyan { color: var(--cyan); } .amber { color: var(--amber); }
+
+    main {
+      position: relative; z-index: 5;
+      width: 100%; max-width: 520px; margin: auto; padding: 0 18px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .word {
+      font-size: clamp(1.8rem, 7.5vw, 3.2rem); font-weight: 700; letter-spacing: 5px;
+      text-transform: uppercase; min-height: 1.5em; text-shadow: 0 0 18px rgba(255,255,255,0.3);
+    }
+    .word.alert { color: var(--red); text-shadow: 0 0 22px rgba(255,30,30,0.85); }
+    .line {
+      width: 42%; height: 2px; background: var(--white);
+      box-shadow: 0 0 12px rgba(255,255,255,0.75); margin: 8px 0 14px; transition: width 0.22s ease;
+    }
+    .line.alert { background: var(--red); box-shadow: 0 0 14px var(--red); }
+    .tri {
+      width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent;
+      border-bottom: 22px solid var(--red); filter: drop-shadow(0 0 10px rgba(255,30,30,0.9));
+      animation: pulse 1.5s infinite ease-in-out; margin-bottom: 22px;
+    }
+    @keyframes pulse { 0%,100% { opacity:1; transform:scale(1);} 50% { opacity:0.35; transform:scale(0.92);} }
+
+    .metrics {
+      width: 100%; display: flex; justify-content: center; gap: 16px;
+      font-size: 10px; color: var(--dim); margin-bottom: 18px;
+    }
+    .metrics b { color: var(--white); font-weight: 600; }
+
+    .actions { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: center; margin-bottom: 16px; }
+    .btn {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--white);
+      padding: 6px 10px; font-family: inherit; font-size: 10px; letter-spacing: 1px;
+      text-transform: uppercase; cursor: pointer;
+    }
+    .btn.active { border-color: var(--cyan); color: var(--cyan); }
+    .btn.danger { border-color: rgba(255,30,30,0.5); color: #ff8080; }
+
+    .cmd {
+      width: 100%; display: flex; align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.22); padding: 6px 2px;
+    }
+    .cmd span { color: var(--red); margin-right: 8px; }
+    #cmdInput {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--white); font-family: inherit; font-size: 13px; text-transform: uppercase;
+    }
+
+    /* Gaveta retrátil */
+    .drawer {
+      position: fixed; inset: auto 0 0 0; max-height: 75dvh; z-index: 30;
+      background: var(--panel); border-top: 1px solid var(--cyan);
+      padding: 14px 16px 22px; transform: translateY(105%);
+      transition: transform 0.25s ease; overflow-y: auto;
+    }
+    .drawer.open { transform: translateY(0); }
+    .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 11px; color: var(--cyan); }
+    .row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .row input {
+      flex: 1; background: #05080b; border: 1px solid var(--border);
+      color: var(--white); padding: 7px 9px; font-family: inherit; font-size: 11.5px;
+    }
+    .item { border-left: 2px solid var(--cyan); padding: 5px 8px; margin-bottom: 6px; font-size: 11px; background: rgba(255,255,255,0.02); }
+    .item.high { border-left-color: var(--red); }
+    .item.med { border-left-color: var(--amber); }
+    .logs { max-height: 150px; overflow-y: auto; font-size: 10.5px; color: var(--dim); margin-top: 8px; }
+    .toast {
+      position: fixed; top: 44px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      background: #080d12; border: 1px solid var(--cyan); color: var(--white);
+      padding: 6px 14px; font-size: 10.5px; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="hud">
+    <div>SYS: <span class="ok">ON</span> | BRIDGE: <span id="bridgeLbl" class="amber">OFF</span></div>
+    <div id="clockLbl">00:00:00</div>
+  </header>
+
+  <main>
+    <div class="word" id="wordDisplay">SAMARITAN</div>
+    <div class="line" id="lineBar"></div>
+    <div class="tri"></div>
+
+    <div class="metrics">
+      <span>RISK: <b id="riskVal" class="ok">12%</b></span>
+      <span>HDR: <b id="hdrVal">--</b></span>
+      <span>PORTS: <b id="portVal">--</b></span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="runAudit(targetInput.value)">Audit</button>
+      <button class="btn" onclick="runPorts('127.0.0.1')">Ports</button>
+      <button class="btn danger" onclick="runCmd('lockdown')">Lock</button>
+      <button class="btn" id="voiceBtn" onclick="toggleVoice()">Voz</button>
+      <button class="btn active" onclick="toggleDrawer(true)">Painel</button>
+    </div>
+
+    <div class="cmd">
+      <span>&gt;</span>
+      <input id="cmdInput" type="text" placeholder="AUDIT <URL>, PORTS, LOCK, CLEAR" autocomplete="off" spellcheck="false">
+    </div>
+  </main>
+
+  <footer class="hud">
+    <div>DECIMA // v5.1-CLEAN</div>
+    <div id="modeLbl">STANDBY</div>
+  </footer>
+
+  <section class="drawer" id="drawer">
+    <div class="d-head">
+      <span>AUDIT &amp; EVENT LOG</span>
+      <button class="btn" onclick="toggleDrawer(false)">Fechar</button>
+    </div>
+    <div class="row">
+      <input id="targetInput" type="text" value="http://127.0.0.1:8081" placeholder="http://127.0.0.1:8081">
+      <button class="btn active" onclick="runAudit(targetInput.value)">Executar</button>
+    </div>
+    <div id="findingsBox"><div class="item">Sem auditorias ainda.</div></div>
+    <div class="d-head" style="margin-top:12px;">
+      <span>LOG</span>
+      <button class="btn" onclick="clearLogs()">Limpar</button>
+    </div>
+    <div class="logs" id="logsBox"></div>
+  </section>
+
+  <div class="toast" id="toast">OK</div>
+
+  <script>
+    const BRIDGE = 'http://127.0.0.1:8082';
+    const wordDisplay = document.getElementById('wordDisplay');
+    const lineBar = document.getElementById('lineBar');
+    const cmdInput = document.getElementById('cmdInput');
+    const targetInput = document.getElementById('targetInput');
+    const bridgeLbl = document.getElementById('bridgeLbl');
+    const clockLbl = document.getElementById('clockLbl');
+    const modeLbl = document.getElementById('modeLbl');
+    const riskVal = document.getElementById('riskVal');
+    const hdrVal = document.getElementById('hdrVal');
+    const portVal = document.getElementById('portVal');
+    const findingsBox = document.getElementById('findingsBox');
+    const logsBox = document.getElementById('logsBox');
+    const drawer = document.getElementById('drawer');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const toastEl = document.getElementById('toast');
+
+    let voiceOn = false, bridgeOnline = false, busy = false;
+    let logs = JSON.parse(localStorage.getItem('samaritan_sec_logs') || '[]');
+
+    const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 2000); };
+    const toggleDrawer = (open) => drawer.classList.toggle('open', open);
+    const addLog = (tag, msg) => {
+      logs.unshift({ t: new Date().toTimeString().split(' ')[0], tag, msg });
+      logs = logs.slice(0, 50);
+      localStorage.setItem('samaritan_sec_logs', JSON.stringify(logs));
+      logsBox.innerHTML = logs.map(l => `<div>[${l.t}] <b>${l.tag}:</b> ${l.msg}</div>`).join('');
+    };
+    const clearLogs = () => { logs = []; localStorage.removeItem('samaritan_sec_logs'); logsBox.innerHTML = 'Limpo.'; toast('LOGS LIMPOS'); };
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      voiceBtn.classList.toggle('active', voiceOn);
+      toast(voiceOn ? 'VOZ ON' : 'VOZ OFF');
+    }
+
+    function speak(phrase, alert = false) {
+      if (voiceOn && 'speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(phrase); u.lang = 'pt-BR'; speechSynthesis.speak(u);
+      }
+      const words = phrase.toUpperCase().split(/\s+/).filter(Boolean);
+      let i = 0; busy = true;
+      wordDisplay.classList.toggle('alert', alert); lineBar.classList.toggle('alert', alert);
+      const step = () => {
+        if (i < words.length) {
+          const w = words[i++]; wordDisplay.textContent = w;
+          lineBar.style.width = Math.min(92, Math.max(28, w.length * 8 + 14)) + '%';
+          setTimeout(step, i === words.length ? 1100 : 300);
+        } else {
+          wordDisplay.textContent = 'SAMARITAN'; lineBar.style.width = '42%';
+          wordDisplay.classList.remove('alert'); lineBar.classList.remove('alert'); busy = false;
+        }
+      };
+      step();
+    }
+
+    async function checkBridge() {
+      try { bridgeOnline = (await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(1000) })).ok; }
+      catch { bridgeOnline = false; }
+      bridgeLbl.textContent = bridgeOnline ? 'ON' : 'OFF';
+      bridgeLbl.className = bridgeOnline ? 'ok' : 'amber';
+    }
+
+    async function runAudit(url) {
+      addLog('AUDIT', url);
+      modeLbl.textContent = 'AUDIT';
+      if (bridgeOnline) {
+        const d = await (await fetch(`${BRIDGE}/audit?url=${encodeURIComponent(url)}`)).json();
+        riskVal.textContent = `${d.risk}%`; hdrVal.textContent = `${d.headerScore}%`; portVal.textContent = d.openPorts.length;
+        findingsBox.innerHTML = d.findings.map(f => `<div class="item ${f.sev || ''}"><b>${f.title}</b> — ${f.detail}</div>`).join('');
+        toast(`RISCO ${d.risk}%`); speak(`RISCO ${d.risk} POR CENTO`, d.risk >= 60);
+      } else {
+        findingsBox.innerHTML = `<div class="item med">Bridge 8082 offline. Rode <code>python3 audit_server.py</code> no Termux.</div>`;
+        toast('BRIDGE OFFLINE'); speak('BRIDGE OFFLINE');
+      }
+      modeLbl.textContent = 'STANDBY';
+    }
+
+    async function runPorts(host) {
+      addLog('PORTS', host);
+      if (!bridgeOnline) return toast('BRIDGE OFFLINE');
+      const d = await (await fetch(`${BRIDGE}/ports?host=${encodeURIComponent(host)}`)).json();
+      portVal.textContent = d.open.length;
+      findingsBox.innerHTML = d.open.map(p => `<div class="item"><b>Porta ${p.port}</b> — ${p.service}</div>`).join('') || '<div class="item">Nenhuma porta aberta.</div>';
+      toast(`${d.open.length} PORTAS ABERTAS`); speak(`${d.open.length} PORTAS ABERTAS`);
+    }
+
+    function runCmd(raw) {
+      const c = (raw || '').trim(), low = c.toLowerCase();
+      if (!c || busy) return;
+      if (low === 'clear') return clearLogs();
+      if (low === 'painel') return toggleDrawer(true);
+      if (low === 'lockdown' || low === 'lock') { addLog('LOCK', 'Contenção'); return speak('PROTOCOLO DE CONTENCAO', true); }
+      if (low.startsWith('audit ')) return runAudit(c.slice(6).trim());
+      if (low.startsWith('ports')) return runPorts(c.slice(5).trim() || '127.0.0.1');
+      speak(c);
+    }
+
+    cmdInput.addEventListener('keydown', e => { if (e.key === 'Enter') { runCmd(cmdInput.value); cmdInput.value = ''; } });
+    setInterval(() => clockLbl.textContent = new Date().toTimeString().split(' ')[0], 1000);
+    setInterval(checkBridge, 5000);
+    checkBridge();
+    logsBox.innerHTML = logs.map(l => `<div>[${l.t}] <b>${l.tag}:</b> ${l.msg}</div>`).join('') || 'Sem eventos.';
+  </script>
+</body>
+</html>

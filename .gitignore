@@ -1,0 +1,10 @@
+.env
+*.db
+*.sqlite*
+reports/
+*.log
+__pycache__/
+*.py[cod]
+*.bak
+*.bak_*
+samaritano.txt
