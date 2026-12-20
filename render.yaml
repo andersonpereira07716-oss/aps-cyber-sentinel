@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: aps-cyber-sentinel-bridge
+    runtime: python
+    plan: free
+    buildCommand: "python3 -m pip install --upgrade pip"
+    startCommand: "python3 audit_server.py"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.13"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

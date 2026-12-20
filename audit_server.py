@@ -278,16 +278,38 @@ def audit_url(target: str):
     return payload
 
 
+ALLOWED_ORIGINS = {
+    "http://127.0.0.1:8081",
+    "https://aps-cyber-sentinel.surge.sh",
+    "https://making-addition-expenditure-knit.trycloudflare.com",
+}
+
 class Handler(BaseHTTPRequestHandler):
+    def _cors_origin(self):
+        ext = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+        if ext:
+            ALLOWED_ORIGINS.add(ext)
+        origin = self.headers.get("Origin", "")
+        if origin in ALLOWED_ORIGINS or origin.endswith(".trycloudflare.com") or origin.endswith(".surge.sh"): return origin
+        return "http://127.0.0.1:8081"
+
     def _send(self, code, payload):
         body = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "http://127.0.0.1:8081")
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
+        self.send_header("Vary", "Origin")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -311,6 +333,15 @@ class Handler(BaseHTTPRequestHandler):
             if host not in ALLOWLIST:
                 return self._send(403, {"error": "Alvo fora da ALLOWLIST autorizada"})
             return self._send(200, {"host": host, "open": scan_ports(host)})
+        if parsed.path == "/report":
+            raw_id = qs.get("id", [""])[0]
+            if not raw_id.isdigit():
+                return self._send(400, {"error": "ID inválido"})
+            path = os.path.join(REPORT_DIR, f"poc_audit_{int(raw_id)}.json")
+            if not os.path.isfile(path):
+                return self._send(404, {"error": "Relatório não encontrado"})
+            with open(path, "r", encoding="utf-8") as rf:
+                return self._send(200, json.load(rf))
         if parsed.path == "/history":
             with sqlite3.connect(DB_PATH) as conn:
                 rows = conn.execute(
@@ -332,4 +363,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     load_env_file()
     init_db()
-    HTTPServer(("127.0.0.1", 8082), Handler).serve_forever()
+    host = os.environ.get("HOST", "0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")
+    port = int(os.environ.get("PORT", "8082"))
+    HTTPServer((host, port), Handler).serve_forever()
